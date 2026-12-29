@@ -9,7 +9,7 @@
     },
     {
       "type": "text",
-      "text": "Aim assist follows the game's actual aiming state; melee weapons use the actual blocking state."
+      "text": "Aim or block to activate assist."
     }
   ],
   "pages": [
@@ -24,7 +24,7 @@
           "id": "bEnabled:Main",
           "type": "switcher",
           "text": "Enable Aim Assist",
-          "help": "Aim assist activates when a ranged weapon enters the actual aiming state or a melee weapon enters the actual blocking state.",
+          "help": "Active while aiming or blocking.",
           "valueOptions": {
             "sourceType": "ModSettingBool",
             "default": true
@@ -42,7 +42,7 @@
           "id": "iInputMode:Main",
           "type": "dropdown",
           "text": "Input Device",
-          "help": "Keyboard/mouse and gamepad modes accept only the selected device; coexistence mode switches tuning from the most recent input device.",
+          "help": "Auto follows the last device used.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "default": 1,
@@ -64,13 +64,13 @@
         {
           "id": "fAssistStrengthScale:Main",
           "type": "slider",
-          "text": "Assist Strength",
-          "help": "Controls how quickly the crosshair moves toward and follows the locked target. Range: 0.1-1.0.",
+          "text": "Tracking Strength",
+          "help": "Use values below 1.0 for subtle assistance, or above 1.0 for stronger tracking.",
           "valueOptions": {
             "sourceType": "ModSettingFloat",
             "default": 0.5,
             "min": 0.1,
-            "max": 1,
+            "max": 30,
             "step": 0.05
           },
           "action": {
@@ -86,7 +86,7 @@
           "id": "bAllowHighZoom:Main",
           "type": "switcher",
           "text": "Enable Aim Assist with High-Zoom Scopes",
-          "help": "When enabled, screen magnification no longer disables aim assist. Acquisition and hit location still depend on what is visible through the scope.",
+          "help": "Allow lock-on at high zoom.",
           "valueOptions": {
             "sourceType": "ModSettingBool",
             "default": false
@@ -104,7 +104,7 @@
           "id": "iManualAimReturnDelay:Main",
           "type": "dropdown",
           "text": "Anchor Return Delay",
-          "help": "After manual crosshair movement stops, wait before returning to the default anchor.",
+          "help": "Delay before returning to the anchor.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "default": 1,
@@ -127,7 +127,7 @@
           "id": "bEnableCrosshairTracking:Main",
           "type": "switcher",
           "text": "Continuous Crosshair Tracking",
-          "help": "When enabled, the crosshair keeps following the locked target. When disabled, normal assist makes one initial correction only; Independent Lock is unaffected.",
+          "help": "Off gives one correction in normal aim.",
           "valueOptions": {
             "sourceType": "ModSettingBool",
             "default": true
@@ -149,7 +149,7 @@
           "id": "bEnableTargetMarker:Main",
           "type": "switcher",
           "text": "Show Target Marker",
-          "help": "Shows a separate marker above the locked target.",
+          "help": "Mark the locked target overhead.",
           "valueOptions": {
             "sourceType": "ModSettingBool",
             "default": true
@@ -167,7 +167,7 @@
           "id": "iTargetMarkerStyle:Main",
           "type": "dropdown",
           "text": "Marker Style",
-          "help": "Selects the marker shown above the locked target.",
+          "help": "Choose the overhead marker style.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "default": 5,
@@ -197,7 +197,7 @@
           "id": "bNoFireTimeoutAffectsIndependentLock:Main",
           "type": "switcher",
           "text": "Apply Inactivity Release to Independent Lock",
-          "help": "When enabled, Independent Lock also exits after the configured period without firing or crosshair input. Disabled by default, which is useful for melee approaches.",
+          "help": "Apply the idle timeout to independent lock.",
           "valueOptions": {
             "sourceType": "ModSettingBool",
             "default": false
@@ -213,13 +213,13 @@
         },
         {
           "type": "text",
-          "text": "Independent Lock is unaffected by this timeout by default."
+          "text": "Off by default. Set the time in Lock-On Settings."
         },
         {
           "id": "bAllowOutOfCombatHostileTargets:Main",
           "type": "switcher",
           "text": "Allow Out-of-Combat Hostile Targets",
-          "help": "Experimental. Allows a target that is hostile to the player to be acquired before combat starts. Faction hostility, distance, line of sight, and crosshair limits still apply.",
+          "help": "Allow lock-on before combat starts.",
           "valueOptions": {
             "sourceType": "ModSettingBool",
             "default": false
@@ -235,7 +235,7 @@
         },
         {
           "type": "text",
-          "text": "Experimental and not fully verified. This setting affects both normal aim assist and Independent Lock."
+          "text": "Experimental. Applies to both lock modes."
         }
       ]
     },
@@ -250,7 +250,7 @@
           "id": "bToggleAimMode:Main",
           "type": "switcher",
           "text": "Enable Independent Target Lock",
-          "help": "Disabled by default. When enabled, short-click the right stick to lock or cancel; hold it to perform the fixed action selected below. When disabled, the right stick keeps its normal game behavior.",
+          "help": "Press once to lock and again to release.",
           "valueOptions": {
             "sourceType": "ModSettingBool",
             "default": false
@@ -268,7 +268,7 @@
           "id": "iGamepadLongPressAction:Main",
           "type": "dropdown",
           "text": "Long Press Action",
-          "help": "When Independent Lock is enabled, holding the right stick performs the fixed action selected here: Sneak or Toggle 1st/3rd Person.",
+          "help": "Hold the right stick for this action.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "default": 0,
@@ -290,7 +290,7 @@
           "id": "SAA_TargetLockHotkey",
           "type": "hotkey",
           "text": "Target Lock Key",
-          "help": "The keyboard/mouse path has no default key. Bind one here; Gamepad-only mode ignores it, while Auto mode keeps it available.",
+          "help": "Unbound by default. Ignored in gamepad mode.",
           "valueOptions": {
             "allowModifierKeys": true
           }
@@ -301,19 +301,19 @@
         },
         {
           "type": "text",
-          "text": "Gamepad: short-click the right stick to lock or cancel; hold it for more than 0.25 seconds to perform the selected fixed action."
+          "text": "Click to lock or release. Hold for 0.25 seconds."
         },
         {
           "type": "text",
-          "text": "Keyboard and mouse: bind a custom key above; no key is occupied until you bind one. Gamepad-only mode ignores this keyboard/mouse hotkey."
+          "text": "Bind a key in Keyboard / Mouse or Auto mode."
         },
         {
           "type": "text",
-          "text": "Lock behavior: aiming or blocking is no longer required. Ranged crosshair tracking stays active, while melee keeps facing the target."
+          "text": "You can stop aiming or blocking after lock-on."
         },
         {
           "type": "text",
-          "text": "End condition: if the target becomes invalid, the mod searches once. If no replacement is found, lock ends and requires another button press."
+          "text": "Lock ends if one search finds no replacement."
         },
         {
           "type": "section",
@@ -321,7 +321,7 @@
         },
         {
           "type": "text",
-          "text": "When Independent Lock is disabled, the right stick keeps its normal game behavior. When enabled, gamepad short-click locks or cancels and long-press performs the selected fixed action; the keyboard/mouse hotkey is available in keyboard/mouse and Auto modes. Normal aim and block assist remain available, and Independent Lock works with Toggle Aim mods."
+          "text": "Turn off Independent Lock to restore stick controls."
         }
       ]
     },
@@ -336,7 +336,7 @@
           "id": "iAimAnchor:Main",
           "type": "dropdown",
           "text": "Default Aim Anchor",
-          "help": "Selects the body region followed by default. If a creature lacks the required node, the mod falls back to the body.",
+          "help": "Falls back to Body if the part is missing.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "default": 0,
@@ -363,7 +363,7 @@
           "id": "SAA_CycleAimAnchorHotkey",
           "type": "hotkey",
           "text": "Quick Cycle Aim Anchor",
-          "help": "Cycles Body, Head, and Lower Body in order. Unbound by default.",
+          "help": "Cycle through Body, Head and Lower Body.",
           "valueOptions": {
             "allowModifierKeys": true
           }
@@ -376,7 +376,7 @@
           "id": "fMeleeLockDistance:Main",
           "type": "slider",
           "text": "Melee Lock Distance",
-          "help": "Melee weapons have no minimum distance and use a separate maximum lock distance. Default: 900.",
+          "help": "Maximum melee lock range. Default 900.",
           "valueOptions": {
             "sourceType": "ModSettingFloat",
             "default": 900,
@@ -397,7 +397,7 @@
           "id": "fRangedLockDistance:Main",
           "type": "slider",
           "text": "Ranged Lock Distance",
-          "help": "Maximum lock distance for guns, bows, thrown weapons, and other ranged weapons. The default preserves the current ranged behavior.",
+          "help": "Maximum ranged weapon lock distance.",
           "valueOptions": {
             "sourceType": "ModSettingFloat",
             "default": 2400,
@@ -422,7 +422,7 @@
           "id": "iTargetSwitchLevel:Main",
           "type": "dropdown",
           "text": "Target Switch Gesture",
-          "help": "While locked, a strong right-stick movement or fast mouse drag can switch to another enemy near the crosshair.",
+          "help": "Flick the mouse or right stick to switch.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "default": 2,
@@ -447,7 +447,7 @@
           "id": "fSearchConeDegrees:Main",
           "type": "slider",
           "text": "Acquisition Range",
-          "help": "Controls how close an enemy must be to the crosshair for initial lock-on. Lower values are more precise.",
+          "help": "Lower values narrow the search area.",
           "valueOptions": {
             "sourceType": "ModSettingFloat",
             "default": 14,
@@ -468,10 +468,10 @@
           "id": "fNoFireTimeoutSeconds:Main",
           "type": "slider",
           "text": "Inactivity Release Time",
-          "help": "After lock-on, releases after this long without firing or moving the crosshair. Set to 0 to disable.",
+          "help": "Release after idle time. Set 0 to disable.",
           "valueOptions": {
             "sourceType": "ModSettingFloat",
-            "default": 4,
+            "default": 0,
             "min": 0,
             "max": 15,
             "step": 0.5
@@ -492,19 +492,43 @@
       "content": [
         {
           "type": "section",
-          "text": "Normal Aim Assist"
+          "text": "Tracking Strength"
         },
         {
           "type": "text",
-          "text": "Ranged assist works while aiming; melee assist works while blocking. Assist ends when that state ends."
+          "text": "Below 1.0, response and max turn speed drop."
+        },
+        {
+          "type": "text",
+          "text": "Above 1.0, both increase. The default is 0.5."
+        },
+        {
+          "type": "text",
+          "text": "Try 2, 5, then 10. Lower it if you overshoot."
         },
         {
           "type": "section",
-          "text": "Independent Target Lock"
+          "text": "Normal Assist"
         },
         {
           "type": "text",
-          "text": "Press the independent lock button to acquire a target. Once locked, no aiming or blocking is required; ranged crosshair tracking stays active, while melee keeps facing the target."
+          "text": "Assist ends when you stop aiming or blocking."
+        },
+        {
+          "type": "text",
+          "text": "With tracking off, strength affects initial aim only."
+        },
+        {
+          "type": "section",
+          "text": "Independent Lock"
+        },
+        {
+          "type": "text",
+          "text": "Ranged aim tracks. Melee faces the target."
+        },
+        {
+          "type": "text",
+          "text": "Lock ends if one search finds no replacement."
         },
         {
           "type": "section",
@@ -512,15 +536,19 @@
         },
         {
           "type": "text",
-          "text": "If the target becomes invalid, the mod searches once and then stops if no replacement is found. The marker stays above the target's head; select the aim anchor under Lock-On Settings."
-        },
-        {
-          "type": "section",
-          "text": "Compatibility and Limitations"
+          "text": "Change the aim anchor in Lock-On Settings."
         },
         {
           "type": "text",
-          "text": "Normal assist reads the game's actual state and works with Toggle Aim mods. The high-zoom restriction can be disabled under Basic Settings."
+          "text": "Range, line of sight and aim limits still apply."
+        },
+        {
+          "type": "section",
+          "text": "Compatibility"
+        },
+        {
+          "type": "text",
+          "text": "Toggle Aim works. See Basic Settings for zoom."
         }
       ]
     }

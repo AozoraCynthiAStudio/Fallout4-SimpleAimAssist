@@ -15,11 +15,11 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Building SimpleAimAssist 1.2.8 test package...
+echo Building SimpleAimAssist 1.3.0...
 xmake build -P . -r -j2
 if errorlevel 1 (
     echo [ERROR] Build failed.
     exit /b 1
 )
 
-echo [DONE] build\windows\x64\release\SimpleAimAssist.dll
+echo [DONE] build\windows\x64\releasedbg\SimpleAimAssist.dll

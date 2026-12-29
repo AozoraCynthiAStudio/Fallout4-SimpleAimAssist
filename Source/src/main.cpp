@@ -16,6 +16,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "HudText.h"
 #include "F4SE/F4SE.h"
 #include "F4SE/API.h"
 #include "RE/B/BSScaleformManager.h"
@@ -277,6 +278,7 @@ namespace
 	float         g_lastFrameTime = 0.0F;
 	float         g_nextTargetMarkerEnsureTime = 0.0F;
 	float         g_nextTargetSearchDiagnosticTime = -100.0F;
+	float         g_nextThirdPersonAimDiagnosticTime = -100.0F;
 	float         g_lastHudHintTime = -100.0F;
 	std::unordered_set<std::string> g_loggedInputEvents;
 
@@ -413,18 +415,6 @@ namespace
 			return "Lower Body";
 		default:
 			return "Body";
-		}
-	}
-
-	std::string_view AimAnchorChineseName(AimAnchor a_anchor)
-	{
-		switch (a_anchor) {
-		case AimAnchor::kHead:
-			return "瞄准头部";
-		case AimAnchor::kLowerBody:
-			return "瞄准下体";
-		default:
-			return "瞄准身体";
 		}
 	}
 
@@ -765,9 +755,9 @@ namespace
 		g_config.manualAimGamepadOffsetRetention = Clamp(ReadIniFloat("ManualAim", "fGamepadOffsetRetention", g_config.manualAimGamepadOffsetRetention), 0.25F, 1.0F);
 		g_config.manualAimKeyboardMouseOffsetRetention = Clamp(ReadIniFloat("ManualAim", "fKeyboardMouseOffsetRetention", g_config.manualAimKeyboardMouseOffsetRetention), 0.25F, 1.0F);
 		g_mcmTargetSwitchLevel = std::clamp(ReadIniInt("ManualAim", "iTargetSwitchLevel", g_mcmTargetSwitchLevel), 0, 4);
-		g_mcmAssistStrengthScale = Clamp(ReadIniFloat("Assist", "fAssistStrengthScale", g_mcmAssistStrengthScale), 0.10F, 1.00F);
+		g_mcmAssistStrengthScale = Clamp(ReadIniFloat("Assist", "fAssistStrengthScale", g_mcmAssistStrengthScale), 0.10F, 30.00F);
 		if (hasMcmSettings) {
-			g_mcmAssistStrengthScale = Clamp(ReadMcmFloat("Main", "fAssistStrengthScale", g_mcmAssistStrengthScale), 0.10F, 1.00F);
+			g_mcmAssistStrengthScale = Clamp(ReadMcmFloat("Main", "fAssistStrengthScale", g_mcmAssistStrengthScale), 0.10F, 30.00F);
 			const int savedReturnDelay = ReadMcmInt("Main", "iManualAimReturnDelay", -1);
 			const int returnDelaySchema = ReadMcmInt("Main", "iManualAimReturnDelaySchema", -1);
 			if (returnDelaySchema < 2) {
@@ -926,24 +916,17 @@ namespace
 			InputDeviceName(ActiveProfileDevice())));
 	}
 
-	bool IsChineseMcmConfiguration()
+	const std::string& AimAnchorHudMessage(AimAnchor a_anchor)
 	{
-		std::ifstream in("Data/MCM/Config/SimpleAimAssist/config.json", std::ios::binary);
-		if (!in) {
-			return false;
+		const auto& text = saa::GetHudText();
+		switch (a_anchor) {
+		case AimAnchor::kHead:
+			return text.head;
+		case AimAnchor::kLowerBody:
+			return text.lowerBody;
+		default:
+			return text.torso;
 		}
-
-		std::ostringstream contents;
-		contents << in.rdbuf();
-		return contents.str().find("简单辅助瞄准") != std::string::npos;
-	}
-
-	std::string AimAnchorHudMessage(AimAnchor a_anchor)
-	{
-		if (IsChineseMcmConfiguration()) {
-			return std::string(AimAnchorChineseName(a_anchor));
-		}
-		return std::format("Aim at {}", AimAnchorName(a_anchor));
 	}
 
 	void ShowTargetHudHint(float a_now)
@@ -952,7 +935,7 @@ namespace
 			return;
 		}
 		g_lastHudHintTime = a_now;
-		RE::SendHUDMessage::ShowHUDMessage("Aim Assist", nullptr, true, false);
+		RE::SendHUDMessage::ShowHUDMessage(saa::GetHudText().assist.c_str(), nullptr, true, false);
 	}
 
 	bool IsFeatureEnabled()
@@ -2419,8 +2402,25 @@ namespace
 		const float flatLen = std::sqrt((toTarget.x * toTarget.x) + (toTarget.y * toTarget.y));
 		float desiredPitch = -std::atan2(toTarget.z, flatLen);
 
+		// Keep 1.2.10 actor-space yaw. For third person, close only the pitch
+		// loop on the rendered aim point, not the raised/smoothed HUD marker.
+		const auto currentAimAngle = a_player->data.angle;
+		auto* camera = RE::PlayerCamera::GetSingleton();
+		const bool thirdPerson = camera && camera->currentState &&
+			camera->currentState->id == RE::CameraStates::k3rdPerson;
+		const float geometricPitch = desiredPitch;
+		float screenX = -1.0F, screenY = -1.0F, depth = -1.0F;
+		const bool projected = thirdPerson &&
+			ProjectTargetMarkerPoint(predictedTargetPoint, screenX, screenY, depth);
+		if (projected) {
+			// Top-left HUD coordinates. Positive actor pitch looks down.
+			// This is a feedback gain, not a measurement of the game's FOV.
+			constexpr float radiansPerHeight = 0.8F;
+			desiredPitch = currentAimAngle.x + std::atan((screenY - 0.5F) * radiansPerHeight);
+		}
+
 		if (g_runtime.manualAimOffsetPending && now >= g_runtime.manualAimCaptureAfter) {
-			const RE::NiPoint3 currentAngle = a_player->data.angle;
+			const RE::NiPoint3 currentAngle = currentAimAngle;
 			const float offsetRetention = ActiveProfileDevice() == InputDevice::kGamepad ?
 				g_config.manualAimGamepadOffsetRetention : g_config.manualAimKeyboardMouseOffsetRetention;
 			g_runtime.manualAimOffsetYaw = Clamp(NormalizeAngle(currentAngle.z - desiredYaw) * offsetRetention, -kManualAimMaxYawOffset, kManualAimMaxYawOffset);
@@ -2451,20 +2451,35 @@ namespace
 		}
 
 		RE::NiPoint3 newAngle = a_player->data.angle;
-		const float yawDelta = NormalizeAngle(desiredYaw - newAngle.z);
-		const float pitchDelta = NormalizeAngle(desiredPitch - newAngle.x);
+		const float yawDelta = NormalizeAngle(desiredYaw - currentAimAngle.z);
+		const float pitchDelta = NormalizeAngle(desiredPitch - currentAimAngle.x);
 		const float errorDegrees = std::sqrt((yawDelta * yawDelta) + (pitchDelta * pitchDelta)) * kRadToDeg;
 		g_runtime.lastYawError = yawDelta;
 		g_runtime.lastPitchError = pitchDelta;
 		g_runtime.lastAimErrorDegrees = errorDegrees;
+		if (thirdPerson && g_config.logging && now >= g_nextThirdPersonAimDiagnosticTime) {
+			g_nextThirdPersonAimDiagnosticTime = now + 0.5F;
+			Log(std::format(
+				"3P pitch 1.3.0: target={:08X} anchor={} projected={} screenTopLeft=({:.4f},{:.4f}) "
+				"actorDeg={:.3f} geometricDeg={:.3f} pitchDeltaDeg={:.3f} manual={} strength={}",
+				a_target->GetFormID(), static_cast<int>(g_config.aimAnchor), projected,
+				screenX, screenY, currentAimAngle.x * kRadToDeg, geometricPitch * kRadToDeg,
+				pitchDelta * kRadToDeg, g_runtime.manualAimOffsetValid, g_config.assistStrengthScale));
+		}
+
 		if (errorDegrees <= g_config.lockDeadZoneDegrees) {
 			return true;
 		}
 
-		const float strength = Clamp(g_config.assistStrengthScale * Clamp(a_assistMultiplier, 0.0F, 1.0F), 0.10F, 1.00F);
+		// Preserve the original 0.1-1.0 tuning. Higher test values increase both
+		// response and angular speed; exponential interpolation remains bounded.
+		const float strength = Clamp(g_config.assistStrengthScale * Clamp(a_assistMultiplier, 0.0F, 1.0F), 0.10F, 30.00F);
 		const float movementBoost = 1.0F + (Clamp((g_runtime.targetSpeed - 120.0F) / 900.0F, 0.0F, 1.0F) * 0.25F);
 		const float yawAlpha = 1.0F - std::exp(-(g_config.lockYawResponse * strength * movementBoost) * a_delta);
-		const float pitchAlpha = 1.0F - std::exp(-(g_config.lockPitchResponse * strength * movementBoost) * a_delta);
+		const float rawPitchAlpha = 1.0F - std::exp(-(g_config.lockPitchResponse * strength * movementBoost) * a_delta);
+		// Projection can lag the actor by a few frames. Bound only this feedback loop.
+		const float pitchAlpha = projected ? std::min(0.23F, rawPitchAlpha) : rawPitchAlpha;
+
 		const float maxYawStep = g_config.lockMaxYawSpeed * strength * kDegToRad * a_delta;
 		const float maxPitchStep = g_config.lockMaxPitchSpeed * strength * kDegToRad * a_delta;
 		const float yawStep = Clamp(yawDelta * yawAlpha, -maxYawStep, maxYawStep);
@@ -2911,7 +2926,7 @@ namespace
 
 	float SetAssistStrengthScale(std::monostate, float a_value)
 	{
-		g_mcmAssistStrengthScale = Clamp(a_value, 0.10F, 1.00F);
+		g_mcmAssistStrengthScale = Clamp(a_value, 0.10F, 30.00F);
 		WriteIniValue("Assist", "fAssistStrengthScale", std::to_string(g_mcmAssistStrengthScale));
 		WriteMcmValue("Main", "fAssistStrengthScale", std::to_string(g_mcmAssistStrengthScale));
 		LoadConfig();
@@ -3040,7 +3055,7 @@ namespace
 		LoadConfig();
 
 		const auto anchor = static_cast<AimAnchor>(g_mcmAimAnchor);
-		const std::string message = AimAnchorHudMessage(anchor);
+		const auto& message = AimAnchorHudMessage(anchor);
 		RE::SendHUDMessage::ShowHUDMessage(message.c_str(), nullptr, true, false);
 		Log(std::format("Aim anchor cycled: value={} name={}", g_mcmAimAnchor, AimAnchorName(anchor)));
 		return g_mcmAimAnchor;
@@ -3447,7 +3462,7 @@ namespace
 
 SAA_EXPORT F4SE::PluginVersionData F4SEPlugin_Version = []() noexcept {
 	F4SE::PluginVersionData v{};
-	v.PluginVersion({ 1, 2, 5, 0 });
+	v.PluginVersion({ 1, 3, 0, 0 });
 	v.PluginName("SimpleAimAssist");
 	v.AuthorName("Sylva");
 	v.UsesAddressLibrary(true);
